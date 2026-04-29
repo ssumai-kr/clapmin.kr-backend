@@ -1,0 +1,78 @@
+from fastapi import APIRouter, Depends, HTTPException, status, Query
+from sqlalchemy.orm import Session
+from typing import Optional
+from app.core.deps import get_db, get_current_user
+from app.models.post import Post
+from app.models.user import User
+from app.schemas.post import PostCreate, PostUpdate, PostSummary, PostDetail
+
+router = APIRouter(prefix="/api/posts", tags=["posts"])
+
+
+@router.get("", response_model=list[PostSummary])
+def list_posts(
+    skip: int = Query(0, ge=0),
+    limit: int = Query(20, ge=1, le=100),
+    tag: Optional[str] = None,
+    db: Session = Depends(get_db),
+):
+    posts = db.query(Post).order_by(Post.date.desc()).offset(skip).limit(limit).all()
+    if tag:
+        posts = [p for p in posts if tag in (p.tags or [])]
+    return posts
+
+
+@router.get("/{slug}", response_model=PostDetail)
+def get_post(slug: str, db: Session = Depends(get_db)):
+    post = db.query(Post).filter(Post.slug == slug).first()
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found")
+    post.view_count = (post.view_count or 0) + 1
+    db.commit()
+    db.refresh(post)
+    return post
+
+
+@router.post("", response_model=PostDetail, status_code=status.HTTP_201_CREATED)
+def create_post(
+    data: PostCreate,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+):
+    if db.query(Post).filter(Post.slug == data.slug).first():
+        raise HTTPException(status_code=409, detail="Slug already exists")
+    post = Post(**data.model_dump())
+    db.add(post)
+    db.commit()
+    db.refresh(post)
+    return post
+
+
+@router.put("/{slug}", response_model=PostDetail)
+def update_post(
+    slug: str,
+    data: PostUpdate,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+):
+    post = db.query(Post).filter(Post.slug == slug).first()
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found")
+    for field, value in data.model_dump(exclude_none=True).items():
+        setattr(post, field, value)
+    db.commit()
+    db.refresh(post)
+    return post
+
+
+@router.delete("/{slug}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_post(
+    slug: str,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+):
+    post = db.query(Post).filter(Post.slug == slug).first()
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found")
+    db.delete(post)
+    db.commit()
