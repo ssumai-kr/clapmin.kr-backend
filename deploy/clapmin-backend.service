@@ -1,0 +1,26 @@
+# systemd unit 파일
+#
+# 설치:
+#   sudo cp deploy/clapmin-backend.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now clapmin-backend
+#
+# 배포 경로가 /home/ubuntu/clapmin-backend 가 아니라면
+# WorkingDirectory / EnvironmentFile / ExecStart 경로를 함께 수정하세요.
+
+[Unit]
+Description=clapmin.kr FastAPI backend
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/clapmin-backend
+EnvironmentFile=/home/ubuntu/clapmin-backend/.env
+ExecStart=/home/ubuntu/clapmin-backend/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 2
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
