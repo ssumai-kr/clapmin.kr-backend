@@ -16,3 +16,4 @@ class Post(Base):
     view_count = Column(Integer, default=0, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    like_count = Column(Integer, default=0, nullable=False)

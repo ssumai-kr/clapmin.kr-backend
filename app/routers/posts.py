@@ -27,10 +27,16 @@ def get_post(slug: str, db: Session = Depends(get_db)):
     post = db.query(Post).filter(Post.slug == slug).first()
     if not post:
         raise HTTPException(status_code=404, detail="Post not found")
+    return post
+
+
+@router.post("/{slug}/view", status_code=status.HTTP_204_NO_CONTENT)
+def increment_view(slug: str, db: Session = Depends(get_db)):
+    post = db.query(Post).filter(Post.slug == slug).first()
+    if not post:
+        raise HTTPException(status_code=404, detail="Post not found")
     post.view_count = (post.view_count or 0) + 1
     db.commit()
-    db.refresh(post)
-    return post
 
 
 @router.post("", response_model=PostDetail, status_code=status.HTTP_201_CREATED)
@@ -75,4 +81,22 @@ def delete_post(
     if not post:
         raise HTTPException(status_code=404, detail="Post not found")
     db.delete(post)
+    db.commit()
+
+
+##좋아요 기능 추가
+@router.post("/{slug}/like", status_code=status.HTTP_204_NO_CONTENT)
+def like_post(slug: str, db: Session = Depends(get_db)):
+    post = db.query(Post).filter(Post.slug == slug).first()
+    if not post:
+        raise HTTPException(status_code=404, detail='Post not found')
+    post.like_count = (post.like_count or 0) + 1
+    db.commit()
+
+@router.delete("/{slug}/like", status_code=status.HTTP_204_NO_CONTENT)
+def unlike_post(slug: str, db: Session = Depends(get_db)):
+    post = db.query(Post).filter(Post.slug == slug).first()
+    if not post:
+        raise HTTPException(status_code=404, detail='Post not found')
+    post.like_count = max(0, (post.like_count or 0) - 1)
     db.commit()

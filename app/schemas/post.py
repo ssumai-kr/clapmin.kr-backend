@@ -36,3 +36,4 @@ class PostSummary(BaseModel):
 
 class PostDetail(PostSummary):
     content: str
+    like_count: int
