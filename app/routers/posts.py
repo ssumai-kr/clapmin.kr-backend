@@ -64,7 +64,15 @@ def update_post(
     post = db.query(Post).filter(Post.slug == slug).first()
     if not post:
         raise HTTPException(status_code=404, detail="Post not found")
-    for field, value in data.model_dump(exclude_none=True).items():
+
+    values = data.model_dump(exclude_none=True)
+
+    new_slug = values.get("slug")
+    if new_slug and new_slug != post.slug:
+        if db.query(Post).filter(Post.slug == new_slug).first():
+            raise HTTPException(status_code=409, detail="Slug already exists")
+
+    for field, value in values.items():
         setattr(post, field, value)
     db.commit()
     db.refresh(post)
