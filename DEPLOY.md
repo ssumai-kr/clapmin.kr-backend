@@ -1,5 +1,10 @@
 # AWS 프리티어 배포 가이드 (clapmin.kr-backend)
 
+> **⚠️ 이 문서는 프리티어(12개월) 기준으로 작성됐고, 현재는 프리티어가 끝나 실제 과금 중입니다.
+> 비용 절감을 위해 Lightsail로 이전할 예정입니다 → [MIGRATION.md](./MIGRATION.md) 참고.**
+> 이전이 끝나면 이 문서는 EC2 시절 기록으로만 남습니다.
+> 아래 "실제 배포 상태와의 차이"(경로·OS·systemd 유닛)는 `MIGRATION.md` 0절에 정리돼 있습니다.
+
 EC2(Ubuntu) + nginx + systemd + Let's Encrypt 구성으로 배포합니다.
 Docker는 사용하지 않습니다 (1GB RAM 환경에 가볍고, 구성 요소를 직접 다루며 배우기 좋음).
 
@@ -35,14 +40,26 @@ EC2 콘솔 → **인스턴스 시작**
   | SSH | 22 | 내 IP (권장) |
   | HTTP | 80 | Anywhere (0.0.0.0/0) |
   | HTTPS | 443 | Anywhere (0.0.0.0/0) |
-- 스토리지: 기본값(8GB)도 충분하지만, 프리티어는 30GB까지 무료이므로 여유있게 설정 가능
+- 스토리지: **기본값(8GB)으로 둘 것.** 프리티어 12개월 동안은 30GB까지 무료지만,
+  프리티어가 끝나면 잡아둔 용량만큼 그대로 과금됩니다(gp3 기준 약 $0.092/GB·월 — 추정).
+  30GB면 월 ~$2.8, 8GB면 월 ~$0.7 수준이고, **EBS는 나중에 줄일 수 없습니다**(새 볼륨을 만들어 옮겨야 함).
+  실제 DB는 2MB 미만이라 8GB도 과분합니다.
 - 인스턴스 시작
 
 ### Elastic IP 연결 (고정 IP)
 
 EC2 → 네트워크 및 보안 → **Elastic IP** → 새 주소 할당 → 작업 → **Elastic IP 주소 연결** → 위에서 만든 인스턴스에 연결
 
-> Elastic IP는 인스턴스에 연결되어 있는 동안은 무료입니다. 인스턴스를 중지한 채 방치하면 과금되니, 사용하지 않을 때는 Elastic IP를 해제하거나 인스턴스를 종료하세요.
+> **⚠️ 요금 주의 (2024-02-01 변경됨):** 예전에는 "인스턴스에 연결되어 있는 동안은 무료"였지만,
+> **지금은 연결 여부와 관계없이 모든 퍼블릭 IPv4 주소가 시간당 $0.005 과금됩니다**
+> (월 730시간 기준 약 **$3.65** — 추정). 프리티어 12개월 동안은 월 750시간이 포함되어
+> 체감되지 않지만, 프리티어가 끝나면 IP 한 개당 이 금액이 그대로 붙습니다.
+>
+> - 쓰지 않는 Elastic IP는 **Disassociate(연결 해제)가 아니라 Release(해제)** 해야 과금이 멈춥니다.
+> - Lightsail은 번들 가격에 고정 IP가 포함되어 이 항목이 따로 붙지 않습니다 → [MIGRATION.md](./MIGRATION.md)
+>
+> 출처: [AWS 공지](https://aws.amazon.com/ko/blogs/aws/new-aws-public-ipv4-address-charge-public-ip-insights/),
+> [프리티어 750시간 포함](https://aws.amazon.com/fr/about-aws/whats-new/2024/02/aws-free-tier-750-hours-free-public-ipv4-addresses/)
 
 ### SSH 접속 확인
 
